@@ -1,60 +1,56 @@
 <div align="center">
-    <img width="200" height="200" src="assets/images/logo/logo.png" alt="PiliPlus logo">
-    <h1>PiliPlus</h1>
+  <img width="140" height="140" src="assets/images/logo/logo.png" alt="PiliPlus Focus Logo" />
+  <h1>PiliPlus Focus</h1>
+  <p><a href="README.md">中文</a> | English</p>
+  <p><strong>A distraction-free, search-first third-party Bilibili client</strong></p>
+  <p>Customized from <a href="https://github.com/bggRGjQaUbCoE/PiliPlus">PiliPlus (v2.2.1)</a> · Built with Flutter for focused Android viewing</p>
 </div>
 
-<div align="center">
+---
 
-[中文](README.md) | English
+## Overview
 
-![GitHub repo size](https://img.shields.io/github/repo-size/bggRGjQaUbCoE/PiliPlus)
-![GitHub Repo stars](https://img.shields.io/github/stars/bggRGjQaUbCoE/PiliPlus)
-![GitHub all releases](https://img.shields.io/github/downloads/bggRGjQaUbCoE/PiliPlus/total)
+**PiliPlus Focus** turns Bilibili from an algorithmic recommendation feed into an intentional search & subscription tool.
 
-</div>
+Built on top of the open-source Flutter client **PiliPlus** (which already omits official bloat such as mall/shopping tabs, splash ads, and game centers), this fork goes further by removing recommendation feeds, trending search prompts, and ranking/live entry points.
 
-<div align="center">
-    <p>A third-party Bilibili client built with Flutter</p>
+### Core Experience
 
-<img src="assets/screenshots/510shots_so.png" width="32%" alt="PiliPlus mobile screenshot" />
-<img src="assets/screenshots/174shots_so.png" width="32%" alt="PiliPlus mobile screenshot" />
-<img src="assets/screenshots/850shots_so.png" width="32%" alt="PiliPlus mobile screenshot" />
-<br/>
-<img src="assets/screenshots/main_screen.png" width="96%" alt="PiliPlus desktop screenshot" />
-<br/>
-</div>
+- **Search (Default Home)**: An optically centered minimalist search page supporting light, dark, pure-black OLED, and Material You themes—with zero hot-search placeholders or trending lists, quick shortcuts to **Favorites / History / Watch Later**, instant UID jump on numeric input, and smooth keyboard-aware transitions.
+- **Following Dynamics**: Shows updates from creators you actually follow (All / Videos / Articles / By Creator), filtering out unfollowed feed insertions and removing the live-stream shortcut.
+- **Mine**: Account management, offline downloads, watch history, favorites, watch later, subscriptions, and full playback/theme settings.
+- **Video Playback**: Keeps full PiliPlus playback capabilities (high-quality streams, danmaku, comments, speed control, background audio, PiP, SponsorBlock, offline cache). Related video recommendations are **off by default** and can be re-enabled anytime in *Settings → Play Settings*.
 
-<br/>
+---
 
-## Download
+## Key Differences from Upstream PiliPlus (v2.2.1)
 
-Download a build from [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases), or clone the repository and build it locally.
+| Area | Upstream PiliPlus | PiliPlus Focus |
+| :--- | :--- | :--- |
+| **Landing Screen** | Recommendation feed, Hot, Bangumi, Live tabs | **Centered minimalist search page** + Favorites / History / Watch Later shortcuts |
+| **Bottom Navigation** | Home / Dynamics / Library | Streamlined to **Search / Dynamics / Mine** |
+| **Search** | Trending keywords, default hot-search hints | **Trending & hot-search removed**; keeps search suggestions & local history |
+| **Dynamics** | Includes live/extra entry points | Following-only feed with bounded auto-pagination and no live shortcut |
+| **Related Videos** | Enabled by default | **Disabled by default** (toggleable in Settings) |
+| **Deep Links** | Opens live square & rankings | Blocks `bilibili://livearea` and `bilibili://rank` |
+| **Android Package ID** | `com.example.piliplus` | `com.example.piliplus.focus` (installs alongside upstream & official apps) |
 
-## Disclaimer
+---
 
-PiliPlus is a personal project developed for educational purposes, intended only for learning and testing. Please delete it within 24 hours of downloading.
-All APIs used were collected from the official website. This project does not provide any cracked content.
+## Building
 
-Credit to the original project: [guozhigq/pilipala](https://github.com/guozhigq/pilipala).
-Credit to the upstream project: [orz12/PiliPalaX](https://github.com/orz12/PiliPalaX).
-This repository makes more extensive changes. Thank you to the original authors for sharing their work as open source.
+Requires **Flutter 3.47.9**, Android SDK/NDK, and applying upstream SDK/package patches defined in `lib/scripts/patch.ps1`:
 
-Thank you for using PiliPlus.
+```bash
+flutter pub get
+flutter build apk --release --target-platform android-arm64 --no-pub
+```
 
-## Acknowledgements
+You can also trigger `.github/workflows/build.yml` via GitHub Actions (`Run workflow`) to build APKs in the cloud.
 
-- [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
-- [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
-- [media-kit](https://github.com/media-kit/media-kit)
-- [dio](https://pub.dev/packages/dio)
-- And others
+---
 
-## Star History
+## Credits & License
 
-<a href="https://star-history.dera.page/#bggRGjQaUbCoE/PiliPlus&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date" />
-   <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=bggRGjQaUbCoE/PiliPlus&type=Date" />
- </picture>
-</a>
+- Licensed under **GPL-3.0**, following upstream [bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus).
+- Thanks to [guozhigq/pilipala](https://github.com/guozhigq/pilipala), [orz12/PiliPalaX](https://github.com/orz12/PiliPalaX), [bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus), [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect), and [media-kit](https://github.com/media-kit/media-kit).
