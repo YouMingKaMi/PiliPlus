@@ -7,8 +7,8 @@ import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/main_layout.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
-import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/pages/main/widgets/message_badge.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
@@ -43,9 +43,6 @@ class _MainAppState extends PopScopeState<MainApp>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    if (Platform.isMacOS) {
-      HardwareKeyboard.instance.addHandler(_handleKeyEvent);
-    }
     if (PlatformUtils.isDesktop) {
       WindowController.instance.init();
       TrayController.instance.init();
@@ -81,8 +78,8 @@ class _MainAppState extends PopScopeState<MainApp>
     addObserverMobile(this);
     _mainController
       ..checkUnreadDynamic()
-      ..checkDefaultSearch(true)
-      ..checkUnread(_mainController.useBottomNav);
+      ..checkUnread()
+      ..refreshFollowedDynamics();
     super.didPopNext();
   }
 
@@ -97,16 +94,13 @@ class _MainAppState extends PopScopeState<MainApp>
     if (state == AppLifecycleState.resumed) {
       _mainController
         ..checkUnreadDynamic()
-        ..checkDefaultSearch(true)
-        ..checkUnread(_mainController.useBottomNav);
+        ..checkUnread()
+        ..refreshFollowedDynamics();
     }
   }
 
   @override
   void dispose() {
-    if (Platform.isMacOS) {
-      HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
-    }
     if (PlatformUtils.isDesktop) {
       WindowController.instance.dispose();
       TrayController.instance.dispose();
@@ -115,13 +109,6 @@ class _MainAppState extends PopScopeState<MainApp>
     PiliScheme.listener?.cancel();
     GStorage.close();
     super.dispose();
-  }
-
-  bool _handleKeyEvent(KeyEvent event) {
-    return event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyR &&
-        HardwareKeyboard.instance.isMetaPressed &&
-        _mainController.refreshRecommendations();
   }
 
   @pragma('vm:prefer-inline')
@@ -140,8 +127,7 @@ class _MainAppState extends PopScopeState<MainApp>
         _mainController
           ..setIndex(0)
           ..barOffset?.value = 0.0
-          ..showBottomBar?.value = true
-          ..setSearchBar();
+          ..showBottomBar?.value = true;
       } else {
         _onBack();
       }
@@ -255,7 +241,7 @@ class _MainAppState extends PopScopeState<MainApp>
                   backgroundColor: Colors.transparent,
                   onDestinationSelected: _mainController.setIndex,
                   selectedIndex: _mainController.selectedIndex.value,
-                  header: Expanded(flex: 4, child: userAndSearchVertical()),
+                  header: Expanded(flex: 4, child: _sideBarHeader()),
                   tilePadding: const .symmetric(vertical: 5, horizontal: 12),
                   indicatorShape: _mainController.hideSideBarLabel
                       ? const RoundedRectangleBorder(
@@ -291,7 +277,7 @@ class _MainAppState extends PopScopeState<MainApp>
         () => NavigationRail(
           groupAlignment: 0.5,
           labelType: _mainController.hideSideBarLabel ? .none : .selected,
-          leading: userAndSearchVertical(),
+          leading: _sideBarHeader(),
           backgroundColor: Colors.transparent,
           onDestinationSelected: _mainController.setIndex,
           selectedIndex: _mainController.selectedIndex.value,
@@ -310,7 +296,7 @@ class _MainAppState extends PopScopeState<MainApp>
     return Container(
       width: 80,
       margin: .only(top: 12 + _padding.top, left: _padding.left),
-      child: userAndSearchVertical(),
+      child: _sideBarHeader(),
     );
   }
 
@@ -403,21 +389,6 @@ class _MainAppState extends PopScopeState<MainApp>
         : icon;
   }
 
-  Widget userAndSearchVertical() {
-    return Column(
-      children: [
-        userAvatar(colorScheme: _colorScheme, mainController: _mainController),
-        const SizedBox(height: 8),
-        msgBadge(_mainController),
-        IconButton(
-          tooltip: '搜索',
-          icon: const Icon(
-            Icons.search_outlined,
-            semanticLabel: '搜索',
-          ),
-          onPressed: () => Get.toNamed('/search'),
-        ),
-      ],
-    );
-  }
+  Widget _sideBarHeader() =>
+      SafeArea(bottom: false, child: msgBadge(_mainController));
 }

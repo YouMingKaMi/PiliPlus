@@ -39,34 +39,42 @@ abstract final class DynamicsHttp {
     Set<int>? tempBannedList,
     DynamicsTabType type = .all,
   }) async {
-    Map<String, dynamic> data = {
-      if (type == .up) 'host_mid': hostMid else 'type': type.name,
-      'offset': ?offset,
-      'features': Constants.dynFeatures,
-    };
-    final res = await Request().get(Api.followDynamic, queryParameters: data);
-    final code = res.data['code'];
-    if (code == 0) {
+    final visitedOffsets = <String?>{offset};
+    while (true) {
+      final res = await Request().get(
+        Api.followDynamic,
+        queryParameters: {
+          if (type == .up) 'host_mid': hostMid else 'type': type.name,
+          'offset': ?offset,
+          'features': Constants.dynFeatures,
+        },
+      );
+      final code = res.data['code'];
+      if (code != 0) {
+        return Error(code == 4101132 ? '没有数据' : res.data['message']);
+      }
       try {
-        DynamicsDataModel data = DynamicsDataModel.fromJson(
+        final data = DynamicsDataModel.fromJson(
           res.data['data'],
           type: type,
           tempBannedList: tempBannedList,
+          followingOnly: true,
+          hostMid: type == .up ? hostMid : null,
         );
-        if (data.loadNext == true) {
-          return await followDynamic(
-            type: type,
-            offset: data.offset,
-            hostMid: hostMid,
-            tempBannedList: tempBannedList,
-          );
+        final nextOffset = data.offset;
+        if (nextOffset == null ||
+            nextOffset.trim().isEmpty ||
+            !visitedOffsets.add(nextOffset)) {
+          data.hasMore = false;
+          return Success(data);
         }
-        return Success(data);
+        if (data.loadNext != true) {
+          return Success(data);
+        }
+        offset = nextOffset;
       } catch (e, s) {
         return Error('$e\n\n$s');
       }
-    } else {
-      return Error(code == 4101132 ? '没有数据' : res.data['message']);
     }
   }
 

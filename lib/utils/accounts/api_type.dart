@@ -71,8 +71,6 @@ abstract final class ApiType {
       Api.hotList,
       Api.relatedList,
       Api.liveList,
-      Api.searchTrending,
-      Api.searchRecommend,
       Api.getRankApi,
       Api.pgcRank,
       Api.pgcSeasonRank,
@@ -90,8 +88,6 @@ abstract final class ApiType {
       Api.topicTop,
       Api.liveFeedback,
       // 不同账号搜索结果可能不一样
-      Api.hotSearchList,
-      Api.searchDefault,
       Api.searchSuggest,
       Api.searchByType,
       Api.searchAll,

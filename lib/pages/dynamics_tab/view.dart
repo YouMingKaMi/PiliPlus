@@ -16,9 +16,14 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynamicsTabPage extends StatefulWidget {
-  const DynamicsTabPage({super.key, required this.dynamicsType});
+  const DynamicsTabPage({
+    super.key,
+    required this.dynamicsType,
+    required this.dynamicsController,
+  });
 
   final DynamicsTabType dynamicsType;
+  final DynamicsController dynamicsController;
 
   @override
   State<DynamicsTabPage> createState() => _DynamicsTabPageState();
@@ -26,7 +31,7 @@ class DynamicsTabPage extends StatefulWidget {
 
 class _DynamicsTabPageState extends State<DynamicsTabPage>
     with AutomaticKeepAliveClientMixin, DynMixin {
-  final dynamicsController = Get.putOrFind(DynamicsController.new);
+  DynamicsController get dynamicsController => widget.dynamicsController;
   late final DynamicsTabController controller;
 
   @override
@@ -35,8 +40,11 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
   @override
   void initState() {
     controller = Get.putOrFind(
-      () => DynamicsTabController(dynamicsType: widget.dynamicsType),
-      tag: widget.dynamicsType.name,
+      () => DynamicsTabController(
+        dynamicsType: widget.dynamicsType,
+        dynamicsController: dynamicsController,
+      ),
+      tag: dynamicsController.tabTag(widget.dynamicsType),
     );
     super.initState();
   }
@@ -57,7 +65,9 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
         controller: controller.scrollController,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.only(bottom: 100),
+            padding: EdgeInsets.only(
+              bottom: dynamicsController.isStandalone ? 16 : 100,
+            ),
             sliver: buildPage(
               Obx(() => _buildBody(controller.loadingState.value)),
             ),
@@ -86,7 +96,10 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
                           _itemBuilder(response, index),
                       itemCount: response.length,
                     )
-            : HttpError(onReload: controller.onReload),
+            : HttpError(
+                errMsg: '暂无关注动态',
+                onReload: controller.onReload,
+              ),
       Error(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
@@ -102,8 +115,8 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
     return DynamicPanel(
       item: item,
       onRemove: (idStr) => controller.onRemove(index, idStr),
-      onBlock: () => controller.onBlock(index),
-      onUnfold: () => controller.onUnfold(item, index),
+      onBlock: () => controller.onBlock(index, item.modules.moduleAuthor!.mid!),
+      onUnfold: () => controller.onUnfold(item),
     );
   }
 }

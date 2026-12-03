@@ -50,7 +50,7 @@ class _SettingPageState extends State<SettingPage> {
     ),
     _SettingsModel(
       type: .recommendSetting,
-      subtitle: '推荐来源（web/app）、刷新保留内容、过滤器',
+      subtitle: '热门、分区及相关视频过滤',
       icon: Icon(Icons.explore_outlined),
     ),
     _SettingsModel(
@@ -80,12 +80,12 @@ class _SettingPageState extends State<SettingPage> {
     ),
     _SettingsModel(
       type: .styleSetting,
-      subtitle: '横屏适配（平板）、侧栏、列宽、首页、动态红点、主题、字号、图片、帧率等',
+      subtitle: '横屏适配（平板）、侧栏、列宽、动态红点、主题、字号、图片、帧率等',
       icon: Icon(Icons.style_outlined),
     ),
     _SettingsModel(
       type: .extraSetting,
-      subtitle: '震动、搜索、收藏、ai、评论、动态、代理、更新检查等',
+      subtitle: '震动、搜索、收藏、ai、评论、动态、代理等',
       icon: Icon(Icons.extension_outlined),
     ),
     _SettingsModel(

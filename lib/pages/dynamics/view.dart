@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
@@ -8,26 +9,53 @@ import 'package:PiliPlus/pages/dynamics/controller.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/up_panel.dart';
 import 'package:PiliPlus/pages/dynamics_create/view.dart';
 import 'package:PiliPlus/pages/dynamics_tab/view.dart';
+import 'package:PiliPlus/pages/live_follow/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
 class DynamicsPage extends StatefulWidget {
-  const DynamicsPage({super.key});
+  const DynamicsPage({super.key, this.standalone = false});
+
+  final bool standalone;
 
   @override
   State<DynamicsPage> createState() => _DynamicsPageState();
 }
 
 class _DynamicsPageState extends CommonPageState<DynamicsPage>
-    with AutomaticKeepAliveClientMixin {
-  final _dynamicsController = Get.putOrFind(DynamicsController.new);
+    with AutomaticKeepAliveClientMixin, RouteAware {
+  late final _routeTag = UniqueKey().toString();
+  late final _dynamicsController = widget.standalone
+      ? Get.put(DynamicsController(routeTag: _routeTag), tag: _routeTag)
+      : Get.putOrFind(DynamicsController.new);
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
   late final MainController _mainController = Get.find<MainController>();
+  GetPageRoute<dynamic>? _route;
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context) case GetPageRoute<dynamic> route
+        when widget.standalone && route != _route) {
+      routeObserver.unsubscribe(this);
+      _route = route;
+      routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() => _dynamicsController.refreshAfterFollowChange();
+
+  @override
+  void dispose() {
+    if (widget.standalone) routeObserver.unsubscribe(this);
+    super.dispose();
+  }
 
   Widget _createDynamicBtn(ColorScheme colorScheme, {bool isRight = true}) =>
       Container(
@@ -93,8 +121,8 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   }
 
   bool get checkPage =>
-      _mainController.navigationBars[0] != .dynamics &&
-      _mainController.selectedIndex.value == 0;
+      _mainController.navigationBars[_mainController.selectedIndex.value] !=
+      .dynamics;
 
   @override
   bool onNotificationType1(UserScrollNotification notification) {
@@ -115,6 +143,34 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final page = Obx(
+      () => _dynamicsController.accountService.isLogin.value
+          ? _buildPage(context)
+          : _buildSignedOut(),
+    );
+    return widget.standalone ? Material(child: SafeArea(child: page)) : page;
+  }
+
+  Widget _buildSignedOut() => Scaffold(
+    primary: false,
+    backgroundColor: Colors.transparent,
+    appBar: widget.standalone ? AppBar(title: const Text('关注动态')) : null,
+    body: Center(
+      child: Column(
+        mainAxisSize: .min,
+        spacing: 12,
+        children: [
+          const Text('登录后查看已关注 UP 主的动态'),
+          FilledButton.tonal(
+            onPressed: () => Get.toNamed('/loginPage'),
+            child: const Text('登录'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
     Widget? drawer;
@@ -125,8 +181,13 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
 
     Widget child = tabBarView(
       controller: _dynamicsController.tabController,
-      children: DynamicsTabType.values
-          .map((e) => DynamicsTabPage(dynamicsType: e))
+      children: DynamicsTabType.followingTabs
+          .map(
+            (e) => DynamicsTabPage(
+              dynamicsType: e,
+              dynamicsController: _dynamicsController,
+            ),
+          )
           .toList(),
     );
 
@@ -173,6 +234,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         preferredSize: const .fromHeight(50),
         child: Row(
           children: [
+            if (widget.standalone) const BackButton(),
             ?leading,
             Expanded(
               child: TabBar(
@@ -185,10 +247,11 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
                 controller: _dynamicsController.tabController,
                 unselectedLabelColor: colorScheme.onSurface,
                 labelStyle:
-                    TabBarTheme.of(context).labelStyle
-                        ?.copyWith(fontSize: 13) ??
+                    TabBarTheme.of(
+                      context,
+                    ).labelStyle?.copyWith(fontSize: 13) ??
                     const TextStyle(fontSize: 13),
-                tabs: DynamicsTabType.values
+                tabs: DynamicsTabType.followingTabs
                     .map((e) => Tab(text: e.label))
                     .toList(),
                 onTap: (index) {
@@ -198,13 +261,18 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
                 },
               ),
             ),
+            IconButton(
+              tooltip: '关注直播',
+              icon: const Icon(Icons.live_tv),
+              onPressed: () => Get.to(const LiveFollowPage()),
+            ),
             actions,
           ],
         ),
       ),
       drawer: drawer,
       endDrawer: endDrawer,
-      body: onBuild(child),
+      body: widget.standalone ? child : onBuild(child),
     );
   }
 }

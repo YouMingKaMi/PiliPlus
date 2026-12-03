@@ -692,6 +692,9 @@ abstract final class VideoHttp {
     }
   }
 
+  static int _relationRevision = 0;
+  static int get relationRevision => _relationRevision;
+
   // 操作用户关系
   static Future<LoadingState<void>> relationMod({
     required int mid,
@@ -733,6 +736,9 @@ abstract final class VideoHttp {
       ),
     );
     if (res.data['code'] == 0) {
+      if (act == 1 || act == 2 || act == 5 || act == 6) {
+        _relationRevision++;
+      }
       if (isBlock) {
         // block
         Pref.setBlackMid(mid);

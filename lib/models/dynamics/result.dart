@@ -51,6 +51,8 @@ class DynamicsDataModel {
     Map<String, dynamic> json, {
     DynamicsTabType type = DynamicsTabType.all,
     Set<int>? tempBannedList,
+    bool followingOnly = false,
+    int? hostMid,
   }) {
     hasMore = json['has_more'];
 
@@ -60,7 +62,16 @@ class DynamicsDataModel {
       late final filterBan =
           type != DynamicsTabType.up && tempBannedList?.isNotEmpty == true;
       for (final e in list) {
-        DynamicItemModel item = DynamicItemModel.fromJson(e);
+        final item = DynamicItemModel.fromJson(e);
+        final author = item.modules.moduleAuthor;
+        final authorMid = author?.mid;
+        if (followingOnly &&
+            (author?.following != true ||
+                authorMid == null ||
+                authorMid <= 0 ||
+                (hostMid != null && authorMid != hostMid))) {
+          continue;
+        }
         if (antiGoodsDyn &&
             (item.orig?.modules.moduleDynamic?.additional?.type ==
                     'ADDITIONAL_TYPE_GOODS' ||
@@ -78,19 +89,19 @@ class DynamicsDataModel {
             continue;
           }
         }
-        if (filterBan &&
-            tempBannedList!.contains(item.modules.moduleAuthor?.mid)) {
+        if (filterBan && tempBannedList!.contains(authorMid)) {
           continue;
         }
         items!.add(item);
       }
-      // filtered all
-      if (items!.isEmpty) {
-        loadNext = hasMore;
-      }
+    }
+    if ((followingOnly || items != null) && items?.isNotEmpty != true) {
+      loadNext = hasMore;
     }
 
-    offset = json['offset'];
+    if (json['offset'] case final String cursor) {
+      offset = cursor;
+    }
     total = safeToInt(json['total']);
   }
 }
@@ -461,6 +472,7 @@ class ModuleAuthorModel extends Avatar {
   String? type;
   Decorate? decorate;
   bool? isTop;
+  bool? following;
   String? badgeText;
 
   ModuleAuthorModel.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
@@ -482,6 +494,7 @@ class ModuleAuthorModel extends Avatar {
       pendant = null;
     }
     isTop = json['is_top'];
+    following = safeToBool(json['following']);
     badgeText = nonNullOrEmptyString(json['icon_badge']?['text']);
   }
 }

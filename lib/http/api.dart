@@ -255,13 +255,6 @@ abstract final class Api {
   // 搜索历史记录
   static const String searchHistory = '/x/web-interface/history/search';
 
-  // 热搜
-  static const String hotSearchList =
-      'https://s.search.bilibili.com/main/hotword';
-
-  // 默认搜索词
-  static const String searchDefault = '/x/web-interface/wbi/search/default';
-
   // 搜索关键词
   static const String searchSuggest = '/x/web-interface/suggest';
 
@@ -754,14 +747,9 @@ abstract final class Api {
 
   static const String pgcTimeline = '/pgc/web/timeline';
 
-  static const String searchTrending = '/x/v2/search/trending/ranking';
-
   static const String setTopDyn = '/x/dynamic/feed/space/set_top';
 
   static const String rmTopDyn = '/x/dynamic/feed/space/rm_top';
-
-  static const String searchRecommend =
-      '${HttpString.appBaseUrl}/x/v2/search/recommend';
 
   static const String articleInfo = '/x/article/viewinfo';
 

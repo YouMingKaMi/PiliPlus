@@ -11,4 +11,6 @@ enum DynamicsTabType implements EnumWithLabel {
   @override
   final String label;
   const DynamicsTabType(this.label);
+
+  static const followingTabs = [all, video, article, up];
 }

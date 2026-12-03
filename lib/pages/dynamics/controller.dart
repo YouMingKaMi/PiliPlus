@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:PiliPlus/http/dynamics.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
 import 'package:PiliPlus/models/dynamics/up.dart';
 import 'package:PiliPlus/pages/common/common_data_controller.dart';
@@ -18,6 +19,13 @@ import 'package:material_ui/material_ui.dart' show TabController;
 class DynamicsController
     extends CommonDataController<FollowUpModel, FollowUpModel>
     with GetSingleTickerProviderStateMixin, AccountMixin {
+  DynamicsController({this.routeTag});
+
+  final String? routeTag;
+  bool get isStandalone => routeTag != null;
+  String tabTag(DynamicsTabType type) =>
+      routeTag == null ? type.name : '$routeTag:${type.name}';
+
   late final TabController tabController;
 
   final Set<int> tempBannedList = <int>{};
@@ -27,8 +35,9 @@ class DynamicsController
   late bool _isEnd = false;
   Set<UpItem>? _cacheUpList;
   late int hostMid = -1, currentMid = -1;
-  late bool showLiveUp = Pref.expandDynLivePanel;
   late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
+  int _followRevision = VideoHttp.relationRevision;
+  bool _reloadPending = false;
 
   final upPanelPosition = Pref.upPanelPosition;
 
@@ -38,7 +47,7 @@ class DynamicsController
   DynamicsTabController? get controller {
     try {
       return Get.find<DynamicsTabController>(
-        tag: DynamicsTabType.values[tabController.index].name,
+        tag: tabTag(DynamicsTabType.followingTabs[tabController.index]),
       );
     } catch (_) {
       return null;
@@ -50,14 +59,27 @@ class DynamicsController
     super.onInit();
     tabController = TabController(
       vsync: this,
-      length: DynamicsTabType.values.length,
-      initialIndex: Pref.defaultDynamicTypeIndex,
-    );
+      length: DynamicsTabType.followingTabs.length,
+      initialIndex: DynamicsTabType.followingTabs.indexOf(
+        Pref.defaultDynamicType,
+      ),
+    )..addListener(refreshAfterFollowChange);
     queryData();
   }
 
+  void refreshAfterFollowChange() {
+    final revision = VideoHttp.relationRevision;
+    if (_followRevision != revision) {
+      _followRevision = revision;
+      _reloadFollowedCreators();
+    }
+    controller?.refreshAfterFollowChange();
+  }
+
   void _jumpToTab(int mid) {
-    tabController.index = mid == -1 ? 0 : 4;
+    tabController.index = mid == -1
+        ? 0
+        : DynamicsTabType.followingTabs.indexOf(.up);
   }
 
   void onSelectUp(int mid) {
@@ -74,7 +96,7 @@ class DynamicsController
       hostMid = mid;
       try {
         Get.find<DynamicsTabController>(
-          tag: DynamicsTabType.up.name,
+          tag: tabTag(.up),
         ).onReload();
       } catch (_) {}
     }
@@ -148,29 +170,57 @@ class DynamicsController
   }
 
   @override
-  void onChangeAccount(bool isLogin) => onReload();
+  void onChangeAccount(bool isLogin) {
+    hostMid = currentMid = -1;
+    tempBannedList.clear();
+    _jumpToTab(-1);
+    _reloadFollowedCreators();
+  }
+
+  void _reloadFollowedCreators() {
+    loadingState.value = LoadingState.loading();
+    if (isLoading) {
+      _reloadPending = true;
+    } else {
+      singleRefresh();
+    }
+  }
 
   @override
-  Future<LoadingState<FollowUpModel>> customGetData() {
-    if (_offset == null) {
-      return DynamicsHttp.followUp();
+  Future<LoadingState<FollowUpModel>> customGetData() async {
+    final account = Accounts.main;
+    if (!account.isLogin) {
+      return const Error('登录后查看关注动态');
     }
-    if (_showAllUp) {
-      return DynamicsHttp.followings(
-        vmid: Accounts.main.mid,
+    final LoadingState<FollowUpModel> response;
+    if (_offset == null) {
+      response = await DynamicsHttp.followUp();
+    } else if (_showAllUp) {
+      response = await DynamicsHttp.followings(
+        vmid: account.mid,
         pn: _page,
         orderType: 'attention',
         ps: 50,
       );
     } else {
-      return DynamicsHttp.dynUpList(_offset);
+      response = await DynamicsHttp.dynUpList(_offset);
     }
+    return _reloadPending || !identical(account, Accounts.main)
+        ? const Error(null)
+        : response;
   }
 
   @override
-  Future<void> queryData([bool isRefresh = true]) {
-    if (!isRefresh && _isEnd) return Future.value();
-    return super.queryData(isRefresh);
+  bool handleError(String? errMsg) => _reloadPending;
+
+  @override
+  Future<void> queryData([bool isRefresh = true]) async {
+    if (isLoading || (!isRefresh && _isEnd)) return;
+    await super.queryData(isRefresh);
+    if (_reloadPending && !isClosed) {
+      _reloadPending = false;
+      await singleRefresh();
+    }
   }
 
   @override

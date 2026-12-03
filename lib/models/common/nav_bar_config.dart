@@ -1,16 +1,16 @@
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/models/common/enum_with_label.dart';
 import 'package:PiliPlus/pages/dynamics/view.dart';
-import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/mine/view.dart';
+import 'package:PiliPlus/pages/search/view.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum NavigationBarType implements EnumWithLabel {
-  home(
-    '首页',
-    Icon(Icons.home_outlined),
-    Icon(Icons.home),
-    HomePage(),
+  search(
+    '搜索',
+    Icon(Icons.search_outlined),
+    Icon(Icons.search),
+    SearchPage(embedded: true),
   ),
   dynamics(
     '动态',
@@ -18,13 +18,7 @@ enum NavigationBarType implements EnumWithLabel {
     Icon(CustomIcons.motion_photos_on),
     DynamicsPage(),
   ),
-  mine(
-    '我的',
-    Icon(Icons.person_outline),
-    Icon(Icons.person),
-    MinePage(),
-  ),
-  ;
+  mine('我的', Icon(Icons.person_outline), Icon(Icons.person), MinePage());
 
   @override
   final String label;

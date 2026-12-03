@@ -379,11 +379,14 @@ class AuthorPanel extends StatelessWidget {
                 leading: const Icon(Icons.visibility_off_outlined, size: 19),
                 onTap: () {
                   Get.back();
-                  onBlock?.call();
                   try {
-                    Get.find<DynamicsController>().tempBannedList.add(
-                      moduleAuthor.mid!,
-                    );
+                    if (onBlock case final block?) {
+                      block();
+                    } else {
+                      Get.find<DynamicsController>().tempBannedList.add(
+                        moduleAuthor.mid!,
+                      );
+                    }
                     SmartDialog.showToast(
                       '已临时屏蔽${moduleAuthor.name}(${moduleAuthor.mid!})，重启恢复',
                     );

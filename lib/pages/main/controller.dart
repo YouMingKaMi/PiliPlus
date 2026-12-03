@@ -1,25 +1,16 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/grpc/dyn.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/msg.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamic_badge_mode.dart';
-import 'package:PiliPlus/models/common/home_tab_type.dart';
 import 'package:PiliPlus/models/common/msg/msg_unread_type.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/dynamics/controller.dart';
-import 'package:PiliPlus/pages/home/controller.dart';
-import 'package:PiliPlus/pages/mine/view.dart';
 import 'package:PiliPlus/services/account_service.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/update.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
@@ -30,7 +21,7 @@ class MainController extends GetxController
   @override
   final AccountService accountService = Get.find<AccountService>();
 
-  List<NavigationBarType> navigationBars = <NavigationBarType>[];
+  final navigationBars = NavigationBarType.values;
 
   RxDouble? barOffset;
   RxBool? showBottomBar;
@@ -45,11 +36,7 @@ class MainController extends GetxController
   late bool checkDynamic = Pref.checkDynamic;
   late int dynamicPeriod = Pref.dynamicPeriod * 60 * 1000;
   late int _lastCheckDynamicAt = 0;
-  late bool hasDyn = false;
   late final dynamicController = Get.putOrFind(DynamicsController.new);
-
-  late bool hasHome = false;
-  late final homeController = Get.putOrFind(HomeController.new);
 
   late final disableLikeMsg = Pref.disableLikeMsg;
   late DynamicBadgeMode msgBadgeMode = Pref.msgBadgeMode;
@@ -72,12 +59,6 @@ class MainController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    if (Pref.autoUpdate) {
-      Update.checkUpdate();
-    }
-
-    setNavBarConfig();
-
     controller = mainTabBarView
         ? TabController(
             vsync: this,
@@ -86,8 +67,7 @@ class MainController extends GetxController
           )
         : PageController(initialPage: selectedIndex.value);
 
-    hideBottomBar =
-        !useSideBar && navigationBars.length > 1 && Pref.hideBottomBar;
+    hideBottomBar = !useSideBar && Pref.hideBottomBar;
     if (hideBottomBar) {
       switch (barHideType) {
         case .instant:
@@ -99,23 +79,11 @@ class MainController extends GetxController
 
     dynamicBadgeMode = Pref.dynamicBadgeMode;
 
-    hasDyn = navigationBars.contains(NavigationBarType.dynamics);
-    if (dynamicBadgeMode != DynamicBadgeMode.hidden) {
-      if (hasDyn && navigationBars[selectedIndex.value] != .dynamics) {
-        if (checkDynamic) {
-          _lastCheckDynamicAt = DateTime.now().millisecondsSinceEpoch;
-        }
-        getUnreadDynamic();
-      }
+    if (dynamicBadgeMode != .hidden) {
+      _lastCheckDynamicAt = DateTime.now().millisecondsSinceEpoch;
+      getUnreadDynamic();
     }
-
-    hasHome = navigationBars.contains(NavigationBarType.home);
-    if (msgBadgeMode != DynamicBadgeMode.hidden) {
-      if (hasHome) {
-        lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-        queryUnreadMsg();
-      }
-    }
+    checkUnread();
   }
 
   Future<int> _msgUnread() async {
@@ -169,7 +137,6 @@ class MainController extends GetxController
 
   Future<void> queryUnreadMsg([bool isChangeType = false]) async {
     if (!accountService.isLogin.value ||
-        !hasHome ||
         msgUnReadTypes.isEmpty ||
         msgBadgeMode == DynamicBadgeMode.hidden) {
       clearUnreadMsg();
@@ -195,7 +162,7 @@ class MainController extends GetxController
   }
 
   void getUnreadDynamic() {
-    if (!accountService.isLogin.value || !hasDyn) {
+    if (!accountService.isLogin.value) {
       return;
     }
     DynGrpc.dynRed().then((res) {
@@ -206,13 +173,12 @@ class MainController extends GetxController
   }
 
   void setDynCount([int count = 0]) {
-    if (!hasDyn) return;
     dynCount.value = count;
   }
 
   void checkUnreadDynamic() {
-    if (!hasDyn ||
-        !accountService.isLogin.value ||
+    if (!accountService.isLogin.value ||
+        navigationBars[selectedIndex.value] == .dynamics ||
         dynamicBadgeMode == DynamicBadgeMode.hidden ||
         !checkDynamic) {
       return;
@@ -224,46 +190,10 @@ class MainController extends GetxController
     }
   }
 
-  void setNavBarConfig() {
-    List<int>? navBarSort =
-        (GStorage.setting.get(SettingBoxKey.navBarSort) as List?)?.fromCast();
-    late final List<NavigationBarType> navigationBars;
-    if (navBarSort == null || navBarSort.isEmpty) {
-      navigationBars = NavigationBarType.values;
-    } else {
-      navigationBars = navBarSort
-          .map(NavigationBarType.values.elementAt)
-          .toList();
-    }
-    this.navigationBars = navigationBars;
-    final defPage = Pref.defaultHomePage;
-    selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
-  }
-
-  void checkDefaultSearch([bool shouldCheck = false]) {
-    if (hasHome && homeController.enableSearchWord) {
-      if (shouldCheck &&
-          navigationBars[selectedIndex.value] != NavigationBarType.home) {
-        return;
-      }
-      int now = DateTime.now().millisecondsSinceEpoch;
-      if (now - homeController.lateCheckSearchAt >= _period) {
-        homeController
-          ..lateCheckSearchAt = now
-          ..querySearchDefault();
-      }
-    }
-  }
-
-  void checkUnread([bool shouldCheck = false]) {
+  void checkUnread() {
     if (accountService.isLogin.value &&
-        hasHome &&
         msgBadgeMode != DynamicBadgeMode.hidden) {
-      if (shouldCheck &&
-          navigationBars[selectedIndex.value] != NavigationBarType.home) {
-        return;
-      }
-      int now = DateTime.now().millisecondsSinceEpoch;
+      final now = DateTime.now().millisecondsSinceEpoch;
       if (now - lastCheckUnreadAt >= _period) {
         lastCheckUnreadAt = now;
         queryUnreadMsg();
@@ -271,20 +201,10 @@ class MainController extends GetxController
     }
   }
 
-  int? _mineIndex;
-  void toMinePage() {
-    _mineIndex ??= navigationBars.indexOf(NavigationBarType.mine);
-    if (_mineIndex != -1) {
-      setIndex(_mineIndex!);
-    } else {
-      Get.to(
-        const Material(
-          child: ViewSafeArea(
-            top: true,
-            child: MinePage(showBackBtn: true),
-          ),
-        ),
-      );
+  void refreshFollowedDynamics() {
+    if (navigationBars[selectedIndex.value] == .dynamics &&
+        Get.isRegistered<DynamicsController>()) {
+      dynamicController.refreshAfterFollowChange();
     }
   }
 
@@ -293,55 +213,31 @@ class MainController extends GetxController
 
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
+      FocusManager.instance.primaryFocus?.unfocus();
       selectedIndex.value = value;
       if (mainTabBarView) {
         controller.animateTo(value);
       } else {
         controller.jumpToPage(value);
       }
-      if (currentNav == NavigationBarType.home) {
-        checkDefaultSearch();
-        checkUnread();
-      } else if (currentNav == NavigationBarType.dynamics) {
+      if (currentNav == .dynamics) {
         setDynCount();
+        refreshFollowedDynamics();
       }
-    } else {
-      int now = DateTime.now().millisecondsSinceEpoch;
+      _lastSelectTime = 0;
+    } else if (currentNav == .dynamics) {
+      final now = DateTime.now().millisecondsSinceEpoch;
       if (now - _lastSelectTime < 500) {
         EasyThrottle.throttle(
           'topOrRefresh',
           const Duration(milliseconds: 500),
-          () => switch (currentNav) {
-            .home => homeController.showRefresh(),
-            .dynamics => dynamicController.showRefresh(),
-            .mine => null,
-          },
+          dynamicController.showRefresh,
         );
       } else {
-        if (currentNav == NavigationBarType.home) {
-          homeController.toTopOrRefresh();
-        } else if (currentNav == NavigationBarType.dynamics) {
-          dynamicController.toTopOrRefresh();
-        }
+        dynamicController.toTopOrRefresh();
       }
       _lastSelectTime = now;
     }
-  }
-
-  void setSearchBar() {
-    if (hasHome) {
-      homeController.showTopBar?.value = true;
-    }
-  }
-
-  bool refreshRecommendations() {
-    if (navigationBars[selectedIndex.value] == NavigationBarType.home &&
-        homeController.tabs[homeController.tabController.index] ==
-            HomeTabType.rcmd) {
-      homeController.showRefresh();
-      return true;
-    }
-    return false;
   }
 
   @override
@@ -358,6 +254,7 @@ class MainController extends GetxController
       getUnreadDynamic();
     } else {
       setDynCount();
+      clearUnreadMsg();
     }
   }
 }
