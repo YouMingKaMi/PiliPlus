@@ -39,7 +39,9 @@ abstract final class DynamicsHttp {
     Set<int>? tempBannedList,
     DynamicsTabType type = .all,
   }) async {
+    const maxAutoPages = 3;
     final visitedOffsets = <String?>{offset};
+    var autoPages = 0;
     while (true) {
       final res = await Request().get(
         Api.followDynamic,
@@ -68,7 +70,7 @@ abstract final class DynamicsHttp {
           data.hasMore = false;
           return Success(data);
         }
-        if (data.loadNext != true) {
+        if (data.loadNext != true || ++autoPages >= maxAutoPages) {
           return Success(data);
         }
         offset = nextOffset;

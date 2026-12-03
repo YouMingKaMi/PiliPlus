@@ -66,7 +66,7 @@ class DynamicsDataModel {
         final author = item.modules.moduleAuthor;
         final authorMid = author?.mid;
         if (followingOnly &&
-            (author?.following != true ||
+            (author?.following == false ||
                 authorMid == null ||
                 authorMid <= 0 ||
                 (hostMid != null && authorMid != hostMid))) {

@@ -8,8 +8,8 @@ import 'package:PiliPlus/pages/common/common_page.dart';
 import 'package:PiliPlus/pages/dynamics/controller.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/up_panel.dart';
 import 'package:PiliPlus/pages/dynamics_create/view.dart';
+import 'package:PiliPlus/pages/dynamics_tab/controller.dart';
 import 'package:PiliPlus/pages/dynamics_tab/view.dart';
-import 'package:PiliPlus/pages/live_follow/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:get/get.dart';
@@ -53,7 +53,18 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
 
   @override
   void dispose() {
-    if (widget.standalone) routeObserver.unsubscribe(this);
+    if (widget.standalone) {
+      routeObserver.unsubscribe(this);
+      for (final type in DynamicsTabType.followingTabs) {
+        final tag = _dynamicsController.tabTag(type);
+        if (Get.isRegistered<DynamicsTabController>(tag: tag)) {
+          Get.delete<DynamicsTabController>(tag: tag);
+        }
+      }
+      if (Get.isRegistered<DynamicsController>(tag: _routeTag)) {
+        Get.delete<DynamicsController>(tag: _routeTag);
+      }
+    }
     super.dispose();
   }
 
@@ -260,11 +271,6 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
                   }
                 },
               ),
-            ),
-            IconButton(
-              tooltip: '关注直播',
-              icon: const Icon(Icons.live_tv),
-              onPressed: () => Get.to(const LiveFollowPage()),
             ),
             actions,
           ],
