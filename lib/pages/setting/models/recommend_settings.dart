@@ -47,14 +47,6 @@ List<SettingsModel> get recommendSettings => [
     filterScope: '推荐、热门、分区、相关视频',
   ),
   SwitchModel(
-    title: '已关注UP豁免推荐过滤',
-    subtitle: '推荐中已关注用户发布的内容不会被过滤',
-    leading: const Icon(Icons.favorite_border_outlined),
-    setKey: SettingBoxKey.exemptFilterForFollowed,
-    defaultVal: true,
-    onChanged: (value) => RecommendFilter.exemptFilterForFollowed = value,
-  ),
-  SwitchModel(
     title: '过滤器也应用于详情页相关视频',
     subtitle: '其它（如热门视频、搜索等）均不受过滤器影响，无法豁免相关视频中的已关注UP',
     leading: const Icon(Icons.explore_outlined),

@@ -694,6 +694,10 @@ abstract final class VideoHttp {
 
   static int _relationRevision = 0;
   static int get relationRevision => _relationRevision;
+  static final _unfollowRevisions = <(int, int), int>{};
+
+  static bool wasUnfollowedSince(int mid, int revision) =>
+      (_unfollowRevisions[(Accounts.main.mid, mid)] ?? 0) > revision;
 
   // 操作用户关系
   static Future<LoadingState<void>> relationMod({
@@ -701,8 +705,9 @@ abstract final class VideoHttp {
     required int act,
     required int reSrc,
   }) async {
+    final account = Accounts.main;
     final isBlock = act == 5;
-    if (isBlock && !Accounts.main.isLogin) {
+    if (isBlock && !account.isLogin) {
       Pref.setBlackMid(mid);
       return const Success(null);
     }
@@ -724,10 +729,11 @@ abstract final class VideoHttp {
           "entity_id": mid,
           'fp': BrowserUa.pc,
         }),
-        'csrf': Accounts.main.csrf,
+        'csrf': account.csrf,
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': account},
         headers: {
           'origin': 'https://space.bilibili.com',
           'referer': 'https://space.bilibili.com/$mid/dynamic',
@@ -738,6 +744,11 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       if (act == 1 || act == 2 || act == 5 || act == 6) {
         _relationRevision++;
+      }
+      if (act == 2) {
+        _unfollowRevisions[(account.mid, mid)] = _relationRevision;
+      } else if (act == 1) {
+        _unfollowRevisions.remove((account.mid, mid));
       }
       if (isBlock) {
         // block

@@ -489,6 +489,17 @@ abstract final class PiliScheme {
     final path = uri.path;
     late final queryParameters = uri.queryParameters;
 
+    if ((host == bilibili || host.endsWith('.$bilibili')) &&
+        (path == '/v/popular' ||
+            path.startsWith('/v/popular/') ||
+            path == '/ranking' ||
+            path.startsWith('/ranking/'))) {
+      if (!selfHandle) {
+        SmartDialog.showToast('专注版已禁用此入口');
+      }
+      return false;
+    }
+
     if (host.contains(bilibili_t)) {
       if (_onPushDynDetail(uri, off)) {
         return true;
@@ -506,13 +517,18 @@ abstract final class PiliScheme {
       }
       launchURL();
       return false;
-    } else if (host.contains(bilibili_live)) {
-      String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
-      if (roomId != null) {
-        PageUtils.toLiveRoom(int.parse(roomId), off: off);
+    } else if (host == bilibili_live) {
+      final room = uri.pathSegments.firstOrNull;
+      final roomId = room != null && IdUtils.digitOnlyRegExp.hasMatch(room)
+          ? int.tryParse(room)
+          : null;
+      if (roomId != null && roomId > 0) {
+        PageUtils.toLiveRoom(roomId, off: off);
         return true;
       }
-      launchURL();
+      if (!selfHandle) {
+        SmartDialog.showToast('专注版已禁用此入口');
+      }
       return false;
     } else if (host.contains(bilibili_space)) {
       void toType({

@@ -70,7 +70,14 @@ class DynamicsController
   void refreshAfterFollowChange() {
     final revision = VideoHttp.relationRevision;
     if (_followRevision != revision) {
+      final selectedUpUnfollowed =
+          VideoHttp.wasUnfollowedSince(currentMid, _followRevision) ||
+          VideoHttp.wasUnfollowedSince(hostMid, _followRevision);
       _followRevision = revision;
+      if (selectedUpUnfollowed) {
+        currentMid = hostMid = -1;
+        _jumpToTab(-1);
+      }
       _reloadFollowedCreators();
     }
     controller?.refreshAfterFollowChange();

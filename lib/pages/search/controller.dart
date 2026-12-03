@@ -94,6 +94,7 @@ class SSearchController extends GetxController
   // suggestion
   final searchSuggestList = <SearchSuggestItem>[].obs;
   late final StreamSubscription<dynamic> _suggestionSubscription;
+  int _suggestSeq = 0;
 
   @override
   void onInit() {
@@ -101,8 +102,11 @@ class SSearchController extends GetxController
     subInit();
     _suggestionSubscription = GStorage.setting
         .watch(key: SettingBoxKey.searchSuggestion)
-        .listen((_) {
-          if (!Pref.searchSuggestion) searchSuggestList.clear();
+        .listen((event) {
+          if (!event.deleted && event.value == false) {
+            _suggestSeq++;
+            searchSuggestList.clear();
+          }
         });
     if (initialText case final text?) {
       controller.text = text;
@@ -115,6 +119,7 @@ class SSearchController extends GetxController
   }
 
   void onChange(String value) {
+    _suggestSeq++;
     validateUid();
     searchSuggestList.clear();
     if (Pref.searchSuggestion && value.trim().isNotEmpty) {
@@ -128,13 +133,25 @@ class SSearchController extends GetxController
     searchFocusNode.requestFocus();
   }
 
+  @visibleForTesting
+  static AvBvRes parseVideoId(String text) {
+    final aid = IdUtils.avRegexExact.firstMatch(text)?.group(1);
+    return (
+      av: aid == null ? null : int.tryParse(aid),
+      bv: IdUtils.bvRegexExact.hasMatch(text) ? text : null,
+    );
+  }
+
   // 搜索
   Future<void> submit() async {
     final input = controller.text;
     final text = input.trim();
     if (text.isEmpty) return;
 
-    if (await PiliScheme.routePushFromUrl(text, selfHandle: true)) {
+    final (av: aid, bv: bvid) = parseVideoId(text);
+    if (aid == null &&
+        bvid == null &&
+        await PiliScheme.routePushFromUrl(text, selfHandle: true)) {
       return;
     }
     if (isClosed || controller.text != input) return;
@@ -149,6 +166,10 @@ class SSearchController extends GetxController
     }
 
     searchFocusNode.unfocus();
+    if (aid != null || bvid != null) {
+      await PiliScheme.videoPush(aid, bvid);
+      return;
+    }
     Get.toNamed(
       '/searchResult',
       parameters: {'tag': tag, 'keyword': text},
@@ -161,6 +182,7 @@ class SSearchController extends GetxController
   }
 
   void onClickKeyword(String keyword) {
+    _suggestSeq++;
     controller.text = keyword;
     validateUid();
     searchSuggestList.clear();
@@ -172,8 +194,14 @@ class SSearchController extends GetxController
     if (isClosed || !Pref.searchSuggestion || controller.text != value) return;
     final term = value.trim();
     if (term.isEmpty) return;
+    final seq = ++_suggestSeq;
     final res = await SearchHttp.searchSuggest(term: term);
-    if (isClosed || !Pref.searchSuggestion || controller.text != value) return;
+    if (isClosed ||
+        seq != _suggestSeq ||
+        !Pref.searchSuggestion ||
+        controller.text != value) {
+      return;
+    }
     searchSuggestList.assignAll(switch (res) {
       Success(:final response) =>
         response.tag?.where((item) => item.term?.isNotEmpty == true) ??

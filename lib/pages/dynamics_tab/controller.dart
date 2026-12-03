@@ -31,6 +31,9 @@ class DynamicsTabController
   final DynamicsController dynamicsController;
 
   @override
+  bool get endIfNullOrEmpty => false;
+
+  @override
   void onInit() {
     super.onInit();
     queryData();

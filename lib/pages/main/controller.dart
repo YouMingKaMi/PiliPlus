@@ -215,6 +215,10 @@ class MainController extends GetxController
     if (value != selectedIndex.value) {
       FocusManager.instance.primaryFocus?.unfocus();
       selectedIndex.value = value;
+      if (currentNav == .search) {
+        barOffset?.value = 0.0;
+        showBottomBar?.value = true;
+      }
       if (mainTabBarView) {
         controller.animateTo(value);
       } else {
